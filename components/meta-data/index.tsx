@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { useRouter } from "next/router";
 import { type FC, useState } from "react";
 
-import { EnvSettings, SettingsUtil } from "@/env";
-import { SeoDataFragment } from "@/graphql/__generated__/operations";
+import { type EnvSettings, SettingsUtil } from "@/env";
+import type { SeoDataFragment } from "@/graphql/__generated__/operations";
 import { defaultSettings } from "@/providers/settings-provider";
 import generateCSP from "@/utilities/generate-csp";
 
@@ -22,7 +22,7 @@ export const MetaData: FC<{ seo?: SeoDataFragment | null }> = ({ seo }) => {
     "Sveriges nationella dataportal för att hitta, utforska och använda data från offentlig och privat sektor";
 
   const isDraft = pathname?.substring(0, 7) === "/drafts";
-  const allowSEO = env.envName == "prod" && !isDraft;
+  const allowSEO = env.envName === "prod" && !isDraft;
 
   return (
     <Head>

@@ -11,25 +11,25 @@ import { Header } from "@/components/layout/header";
 import { Hero } from "@/components/layout/hero";
 import { MetaData } from "@/components/meta-data";
 import {
+  type BreadcrumbProps,
   Breadcrumbs,
-  BreadcrumbProps,
 } from "@/components/navigation/breadcrumbs";
 import { Sidebar } from "@/components/navigation/sidebar";
 import {
   SkipToContent,
   skipToElement,
 } from "@/components/navigation/skip-to-content";
-import { EnvSettings, SettingsUtil } from "@/env";
+import { type EnvSettings, SettingsUtil } from "@/env";
 import { Settings_Sandbox } from "@/env/settings.sandbox";
 import { CookieBanner } from "@/features/cookie-banner";
-import {
+import type {
   MenuLinkFragment,
   MenuLinkIconFragment,
   NavigationDataFragment,
 } from "@/graphql/__generated__/operations";
 import { MatomoProvider } from "@/lib/matomo";
 import {
-  LocalStore,
+  type LocalStore,
   LocalStoreProvider,
 } from "@/providers/local-store-provider";
 import {
@@ -38,7 +38,7 @@ import {
 } from "@/providers/settings-provider";
 import type { SubLink, SubLinkFooter } from "@/types/global";
 import {
-  DataportalPageProps,
+  type DataportalPageProps,
   getNavigationData,
   linkBase,
   resolvePage,
@@ -47,8 +47,10 @@ import "@/styles/main.css";
 
 const getCookiesAccepted = () => {
   try {
-    const store: LocalStore = JSON.parse(localStorage.getItem("digg-store")!);
-    return store ? store.cookieSettings?.analytic.accepted == true : false;
+    const store: LocalStore = JSON.parse(
+      localStorage.getItem("digg-store") ?? "{}",
+    );
+    return store ? store.cookieSettings?.analytic.accepted === true : false;
   } catch {
     return false;
   }
