@@ -1,9 +1,8 @@
-import { ApolloProvider } from "@apollo/client";
 import reactenv from "@beam-australia/react-env";
 import type { AppContext, AppProps } from "next/app";
 import App from "next/app";
 import { usePathname } from "next/navigation";
-import router, { useRouter } from "next/router";
+import { useRouter } from "next/router";
 import useTranslation from "next-translate/useTranslation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -23,12 +22,12 @@ import {
 import { EnvSettings, SettingsUtil } from "@/env";
 import { Settings_Sandbox } from "@/env/settings.sandbox";
 import { CookieBanner } from "@/features/cookie-banner";
-import { client } from "@/graphql";
 import {
   MenuLinkFragment,
   MenuLinkIconFragment,
   NavigationDataFragment,
 } from "@/graphql/__generated__/operations";
+import { MatomoProvider } from "@/lib/matomo";
 import {
   LocalStore,
   LocalStoreProvider,
@@ -37,8 +36,7 @@ import {
   defaultSettings,
   SettingsProvider,
 } from "@/providers/settings-provider";
-import { TrackingProvider } from "@/providers/tracking-provider";
-import { SubLink, SubLinkFooter } from "@/types/global";
+import type { SubLink, SubLinkFooter } from "@/types/global";
 import {
   DataportalPageProps,
   getNavigationData,
@@ -55,13 +53,6 @@ const getCookiesAccepted = () => {
     return false;
   }
 };
-
-declare global {
-  interface Window {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    _paq: any[];
-  }
-}
 
 interface DataportalenProps extends AppProps {
   navigationData: {
@@ -97,7 +88,6 @@ function Dataportal({
   // Put shared props into state to persist between pages that doesn't use getStaticProps
   const [env, setEnv] = useState<EnvSettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [matomoActivated, setMatomoActivated] = useState<boolean>(true);
   const [openSideBar, setOpenSideBar] = useState(false);
   const { seo, heading, heroImage, preamble } = resolvePage(
     pageProps as DataportalPageProps,
@@ -124,35 +114,18 @@ function Dataportal({
   useEffect(() => {
     if (typeof window !== "undefined") {
       const isSandbox = window.location.host.includes("sandbox");
-      //if host is run from sandbox, load that environment and disable matomo
+      // Sandbox hosts load the sandbox environment and disable Matomo.
       if (isSandbox) {
         setEnv(new Settings_Sandbox());
-        setMatomoActivated(false);
       } else {
         setEnv(SettingsUtil.create());
       }
     }
   }, []);
 
-  // Matomo tracking page view
-  useEffect(() => {
-    if (!matomoActivated) return;
-
-    const matomoInstance = window._paq || [];
-
-    // Track initial page view
-    if (matomoInstance) {
-      matomoInstance.push(["setCustomUrl", window.location.pathname]);
-      matomoInstance.push(["trackPageView"]);
-    }
-
-    router.events.on("routeChangeComplete", () => {
-      if (matomoInstance) {
-        matomoInstance.push(["setCustomUrl", window.location.pathname]);
-        matomoInstance.push(["trackPageView"]);
-      }
-    });
-  }, [router.events]);
+  const matomoDisabled =
+    process.env.NEXT_PUBLIC_DISABLE_MATOMO === "1" ||
+    env instanceof Settings_Sandbox;
 
   let searchProps = null;
 
@@ -178,97 +151,93 @@ function Dataportal({
   }
 
   return (
-    <ApolloProvider client={client}>
-      <SettingsProvider
-        value={{
-          ...defaultSettings,
-          env,
-          setBreadcrumb,
-          matomoSiteId: reactenv("MATOMO_SITE_ID"),
-        }}
-      >
-        <LocalStoreProvider>
-          <TrackingProvider
-            initalActivation={getCookiesAccepted() && matomoActivated}
+    <SettingsProvider
+      value={{
+        ...defaultSettings,
+        env,
+        setBreadcrumb,
+        matomoSiteId: reactenv("MATOMO_SITE_ID"),
+      }}
+    >
+      <LocalStoreProvider>
+        <MatomoProvider
+          disabled={matomoDisabled}
+          initialConsent={getCookiesAccepted() ?? false}
+          nonce={env.nonce}
+        >
+          <MetaData seo={seo} />
+          <div id="scriptsPlaceholder" />
+          <CookieBanner
+            settingsOpen={settingsOpen}
+            setSettingsOpen={setSettingsOpen}
+          />
+          <div
+            id="top"
+            className={`relative h-[100dvh] md:h-full ${
+              openSideBar ? "overflow-y-hidden md:overflow-y-auto" : ""
+            }`}
           >
-            <MetaData seo={seo} />
-            <div id="scriptsPlaceholder" />
-            <CookieBanner
-              settingsOpen={settingsOpen}
-              setSettingsOpen={setSettingsOpen}
+            <SkipToContent text={t("common|skiptocontent")} />
+            <Header
+              mainMenu={(navigationData?.mainMenu as MenuLinkFragment[]) || []}
+              serviceMenu={
+                (navigationData?.serviceMenu as MenuLinkIconFragment[]) || []
+              }
+              setOpenSideBar={setOpenSideBar}
+              openSideBar={openSideBar}
             />
+            <Sidebar
+              sidebarMenu={
+                navigationData?.sidebarMenu as
+                  | MenuLinkIconFragment[]
+                  | SubLink[]
+                  | []
+              }
+              openSideBar={openSideBar}
+              setOpenSideBar={setOpenSideBar}
+            />
+            <noscript>
+              <div>
+                <span>{defaultSettings.noScriptContent}</span>
+              </div>
+            </noscript>
+
             <div
-              id="top"
-              className={`relative h-[100dvh] md:h-full ${
-                openSideBar ? "overflow-y-hidden md:overflow-y-auto" : ""
+              id="siteWrapper"
+              className={`transition-all duration-300 ease-in-out ${
+                openSideBar ? "2xl:w-[calc(100vw-18.75rem)]" : "w-full"
               }`}
             >
-              <SkipToContent text={t("common|skiptocontent")} />
-              <Header
-                mainMenu={
-                  (navigationData?.mainMenu as MenuLinkFragment[]) || []
-                }
-                serviceMenu={
-                  (navigationData?.serviceMenu as MenuLinkIconFragment[]) || []
-                }
-                setOpenSideBar={setOpenSideBar}
-                openSideBar={openSideBar}
-              />
-              <Sidebar
-                sidebarMenu={
-                  navigationData?.sidebarMenu as
-                    | MenuLinkIconFragment[]
-                    | SubLink[]
-                    | []
-                }
-                openSideBar={openSideBar}
-                setOpenSideBar={setOpenSideBar}
-              />
-              <noscript>
-                <div>
-                  <span>{defaultSettings.noScriptContent}</span>
-                </div>
-              </noscript>
+              {imageHero && (
+                <Hero
+                  heading={heading}
+                  preamble={conditionalPreamble}
+                  image={imageHero}
+                  search={searchProps}
+                />
+              )}
 
-              <div
-                id="siteWrapper"
-                className={`transition-all duration-300 ease-in-out ${
-                  openSideBar ? "2xl:w-[calc(100vw-18.75rem)]" : "w-full"
-                }`}
+              {breadcrumbState.crumbs.length > 0 && pathname !== "/" && (
+                <Breadcrumbs {...breadcrumbState} />
+              )}
+
+              <main
+                id="main"
+                className={`mt-lg min-h-[calc(100vh-46.5rem)] pb-lg md:mt-xl md:pb-xl lg:min-h-[calc(100vh-38.25rem)]`}
               >
-                {imageHero && (
-                  <Hero
-                    heading={heading}
-                    preamble={conditionalPreamble}
-                    image={imageHero}
-                    search={searchProps}
-                  />
-                )}
-
-                {breadcrumbState.crumbs.length > 0 && pathname !== "/" && (
-                  <Breadcrumbs {...breadcrumbState} />
-                )}
-
-                <main
-                  id="main"
-                  className={`mt-lg min-h-[calc(100vh-46.5rem)] pb-lg md:mt-xl md:pb-xl lg:min-h-[calc(100vh-38.25rem)]`}
-                >
-                  <Component {...pageProps} />
-                </main>
-              </div>
-              <Footer
-                footerData={
-                  (navigationData?.footerMenu as SubLinkFooter[]) || []
-                }
-                setSettingsOpen={setSettingsOpen}
-                setOpenSideBar={setOpenSideBar}
-                openSideBar={openSideBar}
-              />
+                <Component {...pageProps} />
+              </main>
             </div>
-          </TrackingProvider>
-        </LocalStoreProvider>
-      </SettingsProvider>
-    </ApolloProvider>
+            <Footer
+              footerData={(navigationData?.footerMenu as SubLinkFooter[]) || []}
+              setSettingsOpen={setSettingsOpen}
+              setOpenSideBar={setOpenSideBar}
+              openSideBar={openSideBar}
+            />
+          </div>
+        </MatomoProvider>
+      </LocalStoreProvider>
+    </SettingsProvider>
   );
 }
 

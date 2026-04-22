@@ -1,4 +1,4 @@
-import { gql } from "@apollo/client";
+import { gql } from "graphql-tag";
 
 /**
  * Slim fragments dedicated to the search result list. Search hits are
