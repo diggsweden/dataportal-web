@@ -1,0 +1,10 @@
+{
+  "group": {
+    "access": "Availability",
+    "actor": "Actors",
+    "distribution": "Distribution",
+    "share": "Share",
+    "type": "Type of data"
+  },
+  "theme-input-label": "Search within filters"
+}

@@ -17,8 +17,8 @@
       "!**/coverage/**",
       "!**/.husky/**",
       "!**/public/__ENV.js",
-      "!**/graphql/__generated__/**",
-      "!**/graphql/schema.json",
+      "!**/src/graphql/gql/**",
+      "!**/src/graphql/schema.json",
       "!next-env.d.ts"
     ]
   },
@@ -62,9 +62,9 @@
         "useButtonType": "warn",
         "useSemanticElements": "warn",
         "useKeyWithClickEvents": "warn",
-        "noStaticElementInteractions": "warn",
-        "noNoninteractiveElementToInteractiveRole": "warn",
-        "useAriaPropsSupportedByRole": "warn",
+        "noStaticElementInteractions": "off",
+        "noNoninteractiveElementToInteractiveRole": "off",
+        "useAriaPropsSupportedByRole": "off",
         "noRedundantRoles": "warn",
         "useFocusableInteractive": "warn",
         "noNoninteractiveTabindex": "warn",
@@ -73,10 +73,69 @@
         "noLabelWithoutControl": "warn"
       },
       "security": {
-        "noDangerouslySetInnerHtml": "warn"
+        "noDangerouslySetInnerHtml": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "next-translate": "Use `next-intl` instead: `useTranslations()` from `next-intl`, or `getTranslations()` from `@/i18n/get-translations`. Resource URI lookups go through `useResourceLabel` / `getResourceLabel`.",
+              "next-translate/useTranslation": "Use `useTranslations()` / `useLocale()` from `next-intl`.",
+              "next-translate/getT": "Use `getTranslations()` from `@/i18n/get-translations`.",
+              "next-translate/withTranslation": "`withTranslation` is no longer available. Wrap class components in a functional component that calls `useTranslations()` and passes the result down."
+            }
+          }
+        }
       }
     }
   },
+  "overrides": [
+    {
+      "includes": [
+        "src/lib/entryscape-blocks/**",
+        "src/lib/entrystore/**",
+        "src/utilities/form-utils.ts",
+        "src/utilities/key-generator.ts",
+        "src/hooks/use-state-callback.ts",
+        "src/providers/search-provider/**",
+        "src/providers/api-index-context/**",
+        "src/app/\\[locale\\]/(entryscape)/_components/**",
+        "src/app/\\[locale\\]/(content)/search/page.tsx",
+        "src/components/video-player/**",
+        "cypress/**",
+        "src/types/**"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/entryscape-blocks/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noTemplateCurlyInString": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/types/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "enabled": true,
     "actions": {

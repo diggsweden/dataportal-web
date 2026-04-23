@@ -1,4 +1,4 @@
-import nextTranslate from "next-translate-plugin";
+import createNextIntlPlugin from "next-intl/plugin";
 
 /** @type {import('next').NextConfig} */
 
@@ -41,56 +41,109 @@ const csp = [
   },
 ];
 
-// `next-translate-plugin` requires `{ turbopack: true }` on Next 16 so it
-// registers its `t()` rewrite loader under Turbopack (the default bundler).
-// Without it, `t()` calls render as raw keys (e.g. `common|dataportal`).
-// NOTE: with turbopack: true the plugin strips any `webpack` config you pass,
-// so we express bundler-specific rules via `turbopack.rules` only.
-const nextConfig = nextTranslate(
-  {
-    turbopack: {
-      rules: {
-        "*.svg": {
-          loaders: ["@svgr/webpack"],
-          as: "*.js",
-        },
+// `createNextIntlPlugin` wires the App Router message loader
+// (`i18n/request.ts`). We intentionally do NOT set Next's native `i18n`
+// option here: it's incompatible with the App Router and `next-intl` logs a
+// warning when both are present. Locale routing is handled entirely by
+// `next-intl` + the `app/[locale]/` tree.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+const coreNextConfig = {
+  turbopack: {
+    rules: {
+      "*.svg": {
+        loaders: ["@svgr/webpack"],
+        as: "*.js",
       },
     },
-    productionBrowserSourceMaps: true,
-    env: {
-      REVALIDATE_INTERVAL: process.env.REVALIDATE_INTERVAL,
-    },
-
-    staticPageGenerationTimeout: 240,
-
-    images: {
-      remotePatterns: [
-        {
-          protocol: "https",
-          hostname: process.env.IMAGE_DOMAIN || "localhost",
-        },
-        { protocol: "https", hostname: "bcdn.screen9.com" },
-      ],
-      deviceSizes: [640, 1080, 1200, 1920],
-      imageSizes: [128, 384],
-      dangerouslyAllowSVG: true,
-      minimumCacheTTL: 604800,
-    },
-
-    async headers() {
-      return [
-        {
-          source: "/(.*)",
-          headers: [...baseHeaders, ...csp],
-        },
-        {
-          source: "/",
-          headers: [...baseHeaders, ...csp],
-        },
-      ];
+    resolveAlias: {
+      "swagger-client/es/resolver/strategies/openapi-3-1-apidom":
+        "swagger-client/es/resolver/strategies/openapi-3-0",
     },
   },
-  { turbopack: true },
-);
+  // Keep Node-only deps out of the browser bundle. `winston` and the
+  // logstash transport import `net`/`tls`/`fs`; with Turbopack default in
+  // Next 16 there's no implicit `resolve.fallback: false` shim, so they
+  // crash the build when transitively imported from `pages/_error.tsx`.
+  serverExternalPackages: ["winston", "@alfalab/winston3-logstash-transport"],
+  productionBrowserSourceMaps: true,
+  env: {
+    REVALIDATE_INTERVAL: process.env.REVALIDATE_INTERVAL,
+  },
 
-export default nextConfig;
+  staticPageGenerationTimeout: 240,
+
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: process.env.IMAGE_DOMAIN || "localhost",
+      },
+      { protocol: "https", hostname: "bcdn.screen9.com" },
+    ],
+    deviceSizes: [640, 1080, 1200, 1920],
+    imageSizes: [128, 384],
+    dangerouslyAllowSVG: true,
+    minimumCacheTTL: 604800,
+  },
+
+  async headers() {
+    return [
+      {
+        source: "/__ENV.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/_next/static/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/:path*.woff2",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/manifest.json",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/(.*)",
+        headers: [...baseHeaders, ...csp],
+      },
+      {
+        source: "/",
+        headers: [...baseHeaders, ...csp],
+      },
+    ];
+  },
+};
+
+export default withNextIntl(coreNextConfig);

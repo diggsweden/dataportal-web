@@ -1,0 +1,10 @@
+{
+  "group": {
+    "access": "Tillgänglighet",
+    "actor": "Aktörer",
+    "distribution": "Distribution",
+    "share": "Delar",
+    "type": "Typ av data"
+  },
+  "theme-input-label": "Sök inom filter"
+}
