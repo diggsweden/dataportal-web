@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useContext } from "react";
 import { EntryscapeResourcePage } from "@/app/[locale]/(entryscape)/_components/entryscape-resource-page";
@@ -17,15 +16,13 @@ export function ConceptPage() {
   const entry = useContext(EntrystoreContext);
   const t = useTranslations();
   const lang = useLocale();
-  const pathname = usePathname();
-  const isTerminology = pathname.startsWith("/terminology");
 
   useEntryScapeBlocks({
     entrystoreBase: entry.entrystore.getBaseURI(),
     env: entry.env,
     lang,
     iconSize,
-    pageType: isTerminology ? "terminology" : "concept",
+    pageType: "concept",
     context: entry.context,
     esId: entry.esId,
   });
@@ -69,11 +66,6 @@ export function ConceptPage() {
             className="flex flex-col gap-lg"
             data-entryscape="conceptBlock"
           />
-          <span
-            data-test-id="terminology-block"
-            data-entryscape="terminologyBlock"
-            className="totTerminology conceptDetail"
-          />
         </>
       }
       sidebar={
@@ -83,9 +75,7 @@ export function ConceptPage() {
             size="sm"
             className="mb-sm font-strong text-textSecondary md:mb-md"
           >
-            {isTerminology
-              ? t("pages.concept_page.about_terminology")
-              : t("pages.concept_page.about_concept")}
+            {t("pages.concept_page.about_concept")}
           </Heading>
           <div className="space-y-lg">
             <div data-test-id="address">
@@ -94,9 +84,7 @@ export function ConceptPage() {
                 level={3}
                 size="xxs"
               >
-                {isTerminology
-                  ? t("pages.concept_page.term_adress")
-                  : t("pages.concept_page.concept_adress")}
+                {t("pages.concept_page.concept_adress")}
               </Heading>
               <AppLink
                 className="break-words text-sm text-green-600 hover:no-underline"
