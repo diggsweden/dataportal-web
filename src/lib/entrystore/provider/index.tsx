@@ -14,7 +14,11 @@ import type { EnvSettings } from "@/env";
 import { SettingsUtil } from "@/env/settings-util";
 import { useResourceLabel } from "@/i18n/use-resource-label";
 import { EntrystoreService } from "@/lib/entrystore/entrystore.service";
-import type { ESEntry, PageType } from "@/lib/entrystore/entrystore-core";
+import {
+  type ESEntry,
+  ESRdfType,
+  type PageType,
+} from "@/lib/entrystore/entrystore-core";
 import {
   formatTerminologyAddress,
   getContactEmail,
@@ -564,7 +568,7 @@ export const EntrystoreProvider: FC<EntrystoreProviderProps> = ({
           .newSolrQuery()
           .publicRead(true)
           .limit(1000)
-          .rdfType("http://www.w3.org/2004/02/skos/core#ConceptScheme")
+          .rdfType(ESRdfType.term_scheme)
           .uriProperty("dcterms:publisher", uri)
           .list();
 

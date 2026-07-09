@@ -18,6 +18,8 @@ export enum ESRdfType {
   spec_profile = "http://www.w3.org/ns/dx/prof/Profile",
   spec_standard = "http://purl.org/dc/terms/Standard",
   term = "http://www.w3.org/2004/02/skos/core#Concept",
+  term_scheme = "http://www.w3.org/2004/02/skos/core#ConceptScheme",
+  ontology = "http://www.w3.org/2002/07/owl#Ontology",
   data_service = "esterms:IndependentDataService",
   served_by_data_service = "esterms:ServedByDataService",
   hvd = "http://data.europa.eu/eli/reg_impl/2023/138/oj",
