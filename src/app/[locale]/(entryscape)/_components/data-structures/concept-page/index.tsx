@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useContext } from "react";
 import { EntryscapeResourcePage } from "@/app/[locale]/(entryscape)/_components/entryscape-resource-page";
 import { Badge } from "@/components/badge";
+import { Box } from "@/components/box";
 import { LabelLink } from "@/components/label-link";
 import { SidebarSection } from "@/components/sidebar-section";
 import { Heading } from "@/components/typography/heading";
@@ -81,11 +82,7 @@ export function ConceptPage() {
         },
       ])}
       title={entry.title}
-      columnsLayout="rowSpaced"
-      mainLayout="content"
-      sidebarLayout="panelRaised"
-      sidebarTestId="about-section"
-      main={
+      intro={
         <>
           <LabelLink
             value={entry.relatedResource}
@@ -96,12 +93,15 @@ export function ConceptPage() {
 
           <Badge
             color="dark-green"
-            className="w-fit mb-lg"
+            className="flex w-fit mb-lg"
             text={t("pages.data-structures.types.concept")}
           />
-
+        </>
+      }
+      main={
+        <>
           <p
-            className="mb-lg text-textSecondary whitespace-pre-line"
+            className="mb-lg empty:mb-none text-textSecondary whitespace-pre-line"
             data-test-id="description"
             data-entryscape="text"
             data-entryscape-property="skos:definition"
@@ -131,11 +131,11 @@ export function ConceptPage() {
         </>
       }
       sidebar={
-        <>
+        <Box testId="about-section" color="white" padding="xl" rounded={true}>
           <Heading
             level={2}
-            size="sm"
-            className="mb-sm font-strong text-textSecondary md:mb-md"
+            size="md"
+            className="mb-md text-textSecondary md:mb-lg"
           >
             {t("pages.concept_page.about_concept")}
           </Heading>
@@ -165,7 +165,7 @@ export function ConceptPage() {
               testId="download-formats"
             />
           </div>
-        </>
+        </Box>
       }
       footer={
         <>
