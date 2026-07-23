@@ -50,6 +50,9 @@ export interface FacetSpecificationItem {
   customSearch?: ESRdfType[];
   customProperties?: string[];
   showInSearchResult?: boolean;
+  exclusive?: boolean;
+  excludeProperties?: string[];
+  includeProperties?: string[];
 }
 
 export interface SearchResult {

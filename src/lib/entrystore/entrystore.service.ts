@@ -6,8 +6,10 @@ import {
 } from "@entryscape/entrystore-js";
 // @ts-expect-error no types.
 import { namespaces } from "@entryscape/rdfjson";
+import type { EnvSettings } from "@/env";
 import type { ResourceLabel, Translate } from "@/i18n/types";
 import {
+  type EntryStoreName,
   type ESFacetField,
   type ESFacetFieldValue,
   ESRdfType,
@@ -39,6 +41,7 @@ import {
 } from "@/utilities";
 import type { DCATData } from "@/utilities/dcat-utils";
 import {
+  entryStoreBaseUrl,
   parseEmail,
   specsPathResolver,
   termsPathResolver,
@@ -46,7 +49,11 @@ import {
 import { entryCache } from "./local-cache";
 
 interface EntryStoreConfig {
-  baseUrl: string;
+  /** The store this service reads/queries (its primary store). */
+  store: EntryStoreName;
+  /** Resolves store hosts; the admin store is always reachable for cross-store
+   *  links (e.g. a data structure's data vocabulary, which lives in admin). */
+  env: EnvSettings;
   lang: string;
   t: Translate;
   /**
@@ -68,6 +75,9 @@ export class EntrystoreService {
   // ============================================================================
   private entryStore: EntryStore;
   private entryStoreUtil: EntryStoreUtil;
+  /** Admin-store util for cross-store links; equals entryStoreUtil when this
+   *  service's primary store is already admin. */
+  private adminEntryStoreUtil: EntryStoreUtil;
   private t: Translate;
   private resourceLabel: ResourceLabel;
   private lang: string;
@@ -81,9 +91,21 @@ export class EntrystoreService {
   private facetSpecification: FacetSpecification = {};
 
   private constructor(config: EntryStoreConfig) {
-    this.entryStore = new EntryStore(config.baseUrl);
+    this.entryStore = new EntryStore(
+      entryStoreBaseUrl(config.env, config.store),
+    );
     this.entryStoreUtil = new EntryStoreUtil(this.entryStore);
     this.entryStoreUtil.loadOnlyPublicEntries(true);
+
+    if (config.store === "admin") {
+      this.adminEntryStoreUtil = this.entryStoreUtil;
+    } else {
+      this.adminEntryStoreUtil = new EntryStoreUtil(
+        new EntryStore(entryStoreBaseUrl(config.env, "admin")),
+      );
+      this.adminEntryStoreUtil.loadOnlyPublicEntries(true);
+    }
+
     this.lang = config.lang;
     this.t = config.t;
     this.resourceLabel = config.resourceLabel;
@@ -164,6 +186,15 @@ export class EntrystoreService {
   // ============================================================================
   // Search and Query Operations
   // ============================================================================
+
+  /** Solr field for a URI predicate, hashed by the SDK (no dep, no literal hash). */
+  private uriPredicateField(predicate: string): string {
+    const probe = this.entryStore.newSolrQuery();
+    probe.uriProperty(predicate, "*");
+    const { md5 } = (probe as unknown as { properties: { md5: string }[] })
+      .properties[0];
+    return `metadata.predicate.uri.${md5}`;
+  }
 
   public async solrSearch(
     request: SearchRequest,
@@ -269,12 +300,21 @@ export class EntrystoreService {
               }
               // Special case for special filters with regular checkbox
               if (fvalue[0].customFilter) {
-                esQuery.uriProperty(
-                  key,
-                  fvalue[0].customFilter,
-                  null,
-                  fvalue[0].related,
-                );
+                const excludeProperties = this.facetSpecification?.facets?.find(
+                  (f) => f.customFilter === fvalue[0].customFilter,
+                )?.excludeProperties;
+                if (excludeProperties?.length) {
+                  for (const predicate of excludeProperties) {
+                    esQuery.uriProperty(predicate, "*", "not");
+                  }
+                } else {
+                  esQuery.uriProperty(
+                    key,
+                    fvalue[0].customFilter,
+                    null,
+                    fvalue[0].related,
+                  );
+                }
                 break;
               }
               esQuery.uriProperty(
@@ -302,6 +342,25 @@ export class EntrystoreService {
           esQuery.sort("score+desc");
           break;
       }
+    }
+
+    // Apply the active type facet's includeProperties (require p1 OR p2 …).
+    const activeTypeFacet = this.facetSpecification?.facets?.find(
+      (f) =>
+        f.includeProperties?.length &&
+        f.customSearch &&
+        f.customSearch.length === request.esRdfTypes?.length &&
+        f.customSearch.every((t) => request.esRdfTypes?.includes(t)),
+    );
+    if (activeTypeFacet?.includeProperties) {
+      esQuery.or(
+        Object.fromEntries(
+          activeTypeFacet.includeProperties.map((predicate) => [
+            this.uriPredicateField(predicate),
+            "*",
+          ]),
+        ),
+      );
     }
 
     const searchList = esQuery
@@ -414,7 +473,9 @@ export class EntrystoreService {
             hitSpecification.descriptionResource || "dcterms:description",
             lang,
           ),
-          badge: hitSpecification.badge,
+          badge:
+            this.resolveSpecBadge(metaData, resourceURI, rdfType) ||
+            hitSpecification.badge,
           parentLabel: hitSpecification.parentLabel,
         };
 
@@ -495,6 +556,7 @@ export class EntrystoreService {
           customFilter: f.customFilter,
           customLabel: f.customLabel,
           customSearch: f.customSearch,
+          exclusive: f.exclusive,
           facetValues:
             metaFacet.values.length > 0
               ? metaFacet.values
@@ -610,6 +672,7 @@ export class EntrystoreService {
           group: facetSpec.group,
           customFilter: facetSpec.customFilter,
           customSearch: facetSpec.customSearch,
+          exclusive: facetSpec.exclusive,
           facetValues: f.values
             .filter((value: ESFacetFieldValue) => {
               if (!value.name || value.name.trim() === "") return false;
@@ -668,6 +731,31 @@ export class EntrystoreService {
       }
     }
     return facets;
+  }
+
+  private resolveSpecBadge(
+    metaData: any,
+    resourceURI: string,
+    rdfType: string,
+  ): string | undefined {
+    const isProfile = rdfType === "http://www.w3.org/ns/dx/prof/Profile";
+    const isStandard = rdfType === "http://purl.org/dc/terms/Standard";
+    if (!isProfile && !isStandard) return undefined;
+
+    const hasIntroduces =
+      metaData.find(resourceURI, "https://w3id.org/inspec/datavoc/introduces")
+        .length > 0;
+    const hasReuses =
+      metaData.find(resourceURI, "https://w3id.org/inspec/datavoc/reuses")
+        .length > 0;
+
+    if (hasIntroduces || hasReuses) {
+      return isStandard
+        ? "pages.specifications.types.standard"
+        : "pages.specifications.types.profile";
+    }
+
+    return undefined;
   }
 
   // ============================================================================
@@ -832,6 +920,23 @@ export class EntrystoreService {
           } catch (error) {
             console.error("Error resolving terminology link:", error);
           }
+        } else if (definedByUri) {
+          try {
+            const vocabEntry =
+              await this.adminEntryStoreUtil.getEntryByResourceURI(
+                definedByUri,
+              );
+            if (vocabEntry) {
+              const vocabMeta = vocabEntry.getAllMetadata();
+              parentUrl = `${includeLangInPath(this.lang)}/data-vocabulary/${vocabEntry
+                .getContext()
+                .getId()}_${vocabEntry.getId()}`;
+              parentName =
+                getLocalizedValue(vocabMeta, "dcterms:title", definedByUri) ||
+                getLocalizedValue(vocabMeta, "rdfs:label", definedByUri) ||
+                parentName;
+            }
+          } catch {}
         }
 
         values.inScheme_resource = [parentName];
@@ -1005,12 +1110,15 @@ export class EntrystoreService {
             true,
           );
 
-        return resourceEntries
-          .filter((e: Entry) => e)
-          .map((e: Entry) => ({
-            title: getLocalizedValue(e.getAllMetadata(), "dcterms:title"),
-            url: `${includeLangInPath(this.lang)}${specsPathResolver(e)}`,
-          }));
+        return {
+          all: resourceEntries
+            .filter((e: Entry) => e)
+            .map((e: Entry) => ({
+              title: getLocalizedValue(e.getAllMetadata(), "dcterms:title"),
+              url: `${includeLangInPath(this.lang)}${specsPathResolver(e)}`,
+            })),
+          interoperable: [] as LabelLink[],
+        };
       } else if (pageType === "terminology" || pageType === "concept") {
         const resourceUri = entry
           .getResourceURI()
@@ -1030,24 +1138,41 @@ export class EntrystoreService {
           .rdfType([ESRdfType.spec_standard, ESRdfType.spec_profile])
           .getEntries();
 
-        return specifications
-          .filter((e: Entry) => e)
-          .map((e: Entry) => ({
-            title: getLocalizedValue(e.getAllMetadata(), "dcterms:title"),
+        const all: LabelLink[] = [];
+        const interoperable: LabelLink[] = [];
+        for (const e of specifications.filter((e: Entry) => e)) {
+          const meta = e.getAllMetadata();
+          const item = {
+            title: getLocalizedValue(meta, "dcterms:title"),
             url: `${includeLangInPath(this.lang)}${specsPathResolver(e)}`,
-          }));
+          };
+          all.push(item);
+
+          // Interoperable specs declare their terms via INSPEC predicates.
+          const isInteroperable =
+            meta.find(
+              e.getResourceURI(),
+              "https://w3id.org/inspec/datavoc/introduces",
+            ).length > 0 ||
+            meta.find(
+              e.getResourceURI(),
+              "https://w3id.org/inspec/datavoc/reuses",
+            ).length > 0;
+          if (isInteroperable) interoperable.push(item);
+        }
+
+        return { all, interoperable };
       }
-      return [];
+      return { all: [] as LabelLink[], interoperable: [] as LabelLink[] };
     } catch (error) {
       console.error("Error fetching specifications:", error);
-      return [];
+      return { all: [] as LabelLink[], interoperable: [] as LabelLink[] };
     }
   }
 
   /**
    * Resolves a class/property's data vocabulary (`rdfs:isDefinedBy`) to a
    * /data-vocabulary link, or the raw URI if it has no store entry.
-   * (Route not built yet.)
    */
   public async getDataVocabularyLink(
     metadata: Metadata,

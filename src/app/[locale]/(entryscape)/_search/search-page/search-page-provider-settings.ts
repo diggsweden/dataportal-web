@@ -1,5 +1,8 @@
-import type { EnvSettings } from "@/env";
-import { ESRdfType, ESType } from "@/lib/entrystore/entrystore-core";
+import {
+  type EntryStoreName,
+  ESRdfType,
+  ESType,
+} from "@/lib/entrystore/entrystore-core";
 import {
   classPathResolver,
   conceptsPathResolver,
@@ -34,7 +37,7 @@ interface HitSpecification {
 }
 
 interface SearchProviderConfig {
-  entryscapeUrl: string;
+  store: EntryStoreName;
   hitSpecifications: Record<string, HitSpecification>;
   facetSpecification: {
     facets: FacetConfig[];
@@ -59,12 +62,10 @@ interface SearchProviderConfig {
   };
 }
 
-export function createSearchProviderSettings(env: EnvSettings, lang: string) {
+export function createSearchProviderSettings(lang: string) {
   return {
     datasets: {
-      entryscapeUrl: env.ENTRYSCAPE_DATASETS_PATH
-        ? `https://${env.ENTRYSCAPE_DATASETS_PATH}/store`
-        : "https://admin.dataportal.se/store",
+      store: "admin",
       hitSpecifications: {
         "http://www.w3.org/ns/dcat#Dataset": {
           path: `/datasets/`,
@@ -245,9 +246,7 @@ export function createSearchProviderSettings(env: EnvSettings, lang: string) {
       },
     },
     "datasets-series": {
-      entryscapeUrl: env.ENTRYSCAPE_DATASETS_PATH
-        ? `https://${env.ENTRYSCAPE_DATASETS_PATH}/store`
-        : "https://admin.dataportal.se/store",
+      store: "admin",
       hitSpecifications: {
         "http://www.w3.org/ns/dcat#Dataset": {
           path: `/datasets/`,
@@ -287,9 +286,7 @@ export function createSearchProviderSettings(env: EnvSettings, lang: string) {
       },
     },
     specifications: {
-      entryscapeUrl: env.ENTRYSCAPE_SPECS_PATH
-        ? `https://${env.ENTRYSCAPE_SPECS_PATH}/store`
-        : "https://editera.dataportal.se/store",
+      store: "admin",
       hitSpecifications: {
         "http://www.w3.org/ns/dx/prof/Profile": {
           path: `/specifications/`,
@@ -307,19 +304,74 @@ export function createSearchProviderSettings(env: EnvSettings, lang: string) {
       facetSpecification: {
         facets: [
           {
+            resource: ESRdfType.spec_standard,
+            type: ESType.wildcard,
+            dcatProperty: "rdf:type",
+            dcatType: "choice",
+            dcatFilterEnabled: false,
+            indexOrder: 0,
+            group: "specType",
+            customSearch: [ESRdfType.spec_standard],
+            customLabel: "http://dataportal.se/filter/spec-standard",
+            exclusive: true,
+            includeProperties: [
+              "https://w3id.org/inspec/datavoc/introduces",
+              "https://w3id.org/inspec/datavoc/reuses",
+            ],
+          },
+          {
+            resource: ESRdfType.spec_profile,
+            type: ESType.wildcard,
+            dcatProperty: "rdf:type",
+            dcatType: "choice",
+            dcatFilterEnabled: false,
+            indexOrder: 1,
+            group: "specType",
+            customSearch: [ESRdfType.spec_profile],
+            customLabel: "http://dataportal.se/filter/spec-profile",
+            exclusive: true,
+            includeProperties: [
+              "https://w3id.org/inspec/datavoc/introduces",
+              "https://w3id.org/inspec/datavoc/reuses",
+            ],
+          },
+          {
+            resource: "https://w3id.org/inspec/datavoc/introduces",
+            type: ESType.uri,
+            dcatProperty: "inspec:introduces",
+            indexOrder: 2,
+            group: "specType",
+            customFilter: "http://dataportal.se/filter/spec-non-interoperable",
+            customLabel: "http://dataportal.se/filter/spec-non-interoperable",
+            excludeProperties: [
+              "https://w3id.org/inspec/datavoc/introduces",
+              "https://w3id.org/inspec/datavoc/reuses",
+            ],
+            exclusive: true,
+          },
+          {
+            resource: "http://purl.org/dc/terms/subject",
+            type: ESType.uri,
+            dcatProperty: "dcterms:subject",
+            indexOrder: 3,
+            group: "specType",
+            showInSearchResult: true,
+            customFilter: "https://dataportal.se/concepts/grunddata/*",
+          },
+          {
             resource: "http://www.w3.org/ns/dcat#theme",
             type: ESType.uri,
             dcatProperty: "dcat:theme",
             dcatType: "choice",
             dcatFilterEnabled: true,
-            indexOrder: 0,
-            group: "type",
+            indexOrder: 10,
+            group: "subject",
           },
           {
             resource: "http://purl.org/dc/terms/publisher",
             dcatProperty: "dcterms:publisher",
             type: ESType.uri,
-            indexOrder: 1,
+            indexOrder: 20,
             group: "actor",
           },
         ],
@@ -331,9 +383,7 @@ export function createSearchProviderSettings(env: EnvSettings, lang: string) {
       },
     },
     organisations: {
-      entryscapeUrl: env.ENTRYSCAPE_DATASETS_PATH
-        ? `https://${env.ENTRYSCAPE_DATASETS_PATH}/store`
-        : "https://admin.dataportal.se/store",
+      store: "admin",
       hitSpecifications: {
         "http://xmlns.com/foaf/0.1/Agent": {
           path: `/organisations/`,
@@ -381,9 +431,7 @@ export function createSearchProviderSettings(env: EnvSettings, lang: string) {
       },
     },
     "data-structures": {
-      entryscapeUrl: env.ENTRYSCAPE_TERMS_PATH
-        ? `https://${env.ENTRYSCAPE_TERMS_PATH}/store`
-        : "https://editera.dataportal.se/store",
+      store: "editera",
       hitSpecifications: {
         "http://www.w3.org/2004/02/skos/core#Concept": {
           path: `/concepts/`,
