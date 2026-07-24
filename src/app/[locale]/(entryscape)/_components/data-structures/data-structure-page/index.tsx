@@ -105,7 +105,7 @@ export function DataStructurePage({ pageType }: DataStructurePageProps) {
             size="md"
             className="mb-md text-textSecondary md:mb-lg"
           >
-            {t("pages.data-structures.details")}
+            {t("common.details")}
           </Heading>
           <div className="space-y-lg">
             <div
