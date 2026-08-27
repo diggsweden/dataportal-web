@@ -268,6 +268,7 @@
   "specification_page": {
     "about_specification": "About specification",
     "address": "Adress för specifikation",
+    "application_profile": "Application profile",
     "classes_and_properties": "Classes and properties",
     "datasets-follows-specification": "Datasets following this specification",
     "national_grunddata_count": "Of which {count} are national core data:",

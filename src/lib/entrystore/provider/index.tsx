@@ -344,7 +344,8 @@ export const EntrystoreProvider: FC<EntrystoreProviderProps> = ({
         };
       }
 
-      case "specification": {
+      case "specification":
+      case "application-profile": {
         // Fetch all data in parallel
         const [datasets, keywords, formats, organisationLink, image, terms] =
           await Promise.all([
