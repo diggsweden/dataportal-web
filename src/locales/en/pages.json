@@ -275,6 +275,7 @@
     "view_image": "View in full size",
     "download": "Download",
     "guidance_download": "Download guidance",
+    "image_alt": "{title} diagram",
     "interop_bas": "Interoperable base specification",
     "interop_profil": "Interoperable profile specification",
     "introduced_classes": "introduced classes",

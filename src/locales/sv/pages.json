@@ -282,6 +282,7 @@
     "view_image": "Visa i full storlek",
     "download": "Ladda ner",
     "guidance_download": "Ladda ner guidance",
+    "image_alt": "{title} diagram",
     "interop_bas": "Interoperabel Basspecifikation",
     "interop_profil": "Interoperabel Profilspecifikation",
     "introduced_classes": "introducerade klasser",
