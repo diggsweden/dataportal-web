@@ -1,0 +1,46 @@
+/* Styling for Application Profile page */
+
+/* Vertical padding in rem so the rail's `-1.6em/-2em` bleed cancels it: the
+   children are reset to 1rem, so em there is not em here. */
+[data-entryscape="apView"] .rdforms-specs {
+  @apply px-none;
+  padding-top: 1.6rem;
+  padding-bottom: 2rem;
+}
+
+/* Sidebar switches at 80.5x this font-size; pin it clear of lg either way. */
+@media (min-width: 984px) {
+  [data-entryscape="apView"] .rdforms-specs {
+    font-size: 10px;
+  }
+
+  /* Clear of the content, into the container's padding. Mobile keeps the
+     renderer's own -1em: there is only 1.25rem of padding to move into. */
+  [data-entryscape="apView"] .rdforms-specs.toc-inline > #toc-nav {
+    margin-left: -2rem;
+  }
+}
+
+[data-entryscape="apView"] .rdforms-specs > * {
+  font-size: 1rem;
+}
+
+[data-entryscape="apView"] .toc-sidebar #toc > .toc-sticky h2 {
+  @apply text-xl;
+}
+
+/* Its em-based tracks shrank with the font-size. Extra class to outrank its
+   runtime-injected sheet. */
+[data-entryscape="apView"] .rdforms-specs.toc-sidebar {
+  @apply gap-x-xl;
+  grid-template-columns: 22.5rem minmax(0, 1fr);
+}
+
+[data-entryscape="apView"] .rdforms-specs.toc-sidebar .toc-sticky {
+  padding-left: calc(1.5em + var(--rdforms-specs-flag-gutter));
+}
+
+/* Collapse the centring gutters onto the container line. */
+[data-entryscape="apView"] .rdforms-specs.toc-inline {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+}
