@@ -3,7 +3,10 @@ import type {
   PublicationQueryOptions,
 } from "@/app/[locale]/(content)/(publications)/types";
 import { gqlFetch, logGqlError } from "@/graphql/fetcher";
-import { GoodExampleDataFragment as GoodExampleDataDoc } from "@/graphql/fragments";
+import {
+  GoodExampleBlockItemFragment as GoodExampleBlockItemDoc,
+  GoodExampleDataFragment as GoodExampleDataDoc,
+} from "@/graphql/fragments";
 import { getFragmentData, graphql } from "@/graphql/gql";
 import {
   Dataportal_ContainerState,
@@ -13,10 +16,21 @@ import {
   type SeoDataFragment,
 } from "@/graphql/gql/graphql";
 
+const STRAPI_TAG = "strapi";
+const GOOD_EXAMPLE_TAG = "good-examples";
+
 export const GoodExampleDocument = graphql(`
   query GoodExample($filter: dataportal_QueryContainerArgs) {
     dataportal_Digg_Good_Examples(filter: $filter) {
       ...GoodExampleData
+    }
+  }
+`);
+
+export const GoodExamplePreviewsDocument = graphql(`
+  query GoodExamplePreviews($filter: dataportal_QueryContainerArgs) {
+    dataportal_Digg_Good_Example_Previews(filter: $filter) {
+      ...GoodExampleBlockItem
     }
   }
 `);
@@ -31,7 +45,7 @@ export interface GoodExampleListResponse {
   type: "PublicationList";
   heading: string;
   breadcrumb?: string;
-  listItems: GoodExampleDataFragment[];
+  listItems: GoodExampleBlockItemFragment[];
   seo?: SeoDataFragment;
   basePath?: string;
   preamble?: string;
@@ -45,16 +59,22 @@ export const getGoodExamplesList = async (
   const { seo, basePath, heading, preamble, heroImage, reuse, breadcrumb } =
     opts || {};
   try {
-    const data = await gqlFetch(GoodExampleDocument, {
-      filter: {
-        locale,
-        state: Dataportal_ContainerState.Live,
-        limit: 1000,
+    const data = await gqlFetch(
+      GoodExamplePreviewsDocument,
+      {
+        filter: {
+          locale,
+          state: Dataportal_ContainerState.Live,
+          limit: 1000,
+        },
       },
-    });
+      { revalidate: 120, tags: [STRAPI_TAG, GOOD_EXAMPLE_TAG] },
+    );
 
-    const publications = data?.dataportal_Digg_Good_Examples
-      ?.map((publication) => getFragmentData(GoodExampleDataDoc, publication))
+    const publications = data?.dataportal_Digg_Good_Example_Previews
+      ?.map((publication) =>
+        getFragmentData(GoodExampleBlockItemDoc, publication),
+      )
       .filter((publication) => publication && publication.reuse === reuse);
 
     if (!publications) {
@@ -93,15 +113,22 @@ export const getGoodExample = async (
 ): Promise<GoodExampleResponse | null> => {
   const { state, secret } = opts;
   try {
-    const mainPublicationResult = await gqlFetch(GoodExampleDocument, {
-      filter: {
-        slug,
-        limit: 1,
-        locale,
-        ...(secret ? { previewSecret: secret } : {}),
-        ...(state ? { state } : {}),
+    const mainPublicationResult = await gqlFetch(
+      GoodExampleDocument,
+      {
+        filter: {
+          slug,
+          limit: 1,
+          locale,
+          ...(secret ? { previewSecret: secret } : {}),
+          ...(state ? { state } : {}),
+        },
       },
-    });
+      // A preview request must always see the editor's unpublished draft.
+      secret
+        ? { cache: "no-store" }
+        : { revalidate: 120, tags: [STRAPI_TAG, GOOD_EXAMPLE_TAG] },
+    );
 
     const publication = getFragmentData(
       GoodExampleDataDoc,
@@ -125,19 +152,22 @@ export const getGoodExample = async (
       return null;
     }
 
-    const relatedPublicationResult = await gqlFetch(GoodExampleDocument, {
-      filter: { limit: 4, locale },
-    });
+    const relatedPublicationResult = await gqlFetch(
+      GoodExamplePreviewsDocument,
+      { filter: { limit: 4, locale } },
+      { revalidate: 120, tags: [STRAPI_TAG, GOOD_EXAMPLE_TAG] },
+    );
 
     const relatedPreviews: GoodExampleBlockItemFragment[] =
-      relatedPublicationResult.dataportal_Digg_Good_Examples
-        ?.map((pub) => getFragmentData(GoodExampleDataDoc, pub))
+      relatedPublicationResult.dataportal_Digg_Good_Example_Previews
+        ?.map((pub) => getFragmentData(GoodExampleBlockItemDoc, pub))
         .filter(
-          (pub): pub is GoodExampleDataFragment =>
-            pub !== null && pub.id !== publication.id && pub.reuse === reuse,
+          (pub): pub is GoodExampleBlockItemFragment =>
+            pub !== null &&
+            pub.slug !== publication.slug &&
+            pub.reuse === reuse,
         )
-        .slice(0, 3)
-        .map(toGoodExamplePreview) || [];
+        .slice(0, 3) || [];
 
     return {
       type: "Publication",
@@ -148,25 +178,4 @@ export const getGoodExample = async (
     logGqlError(error);
     return null;
   }
-};
-
-export const toGoodExamplePreview = (
-  pub: GoodExampleDataFragment,
-): GoodExampleBlockItemFragment => {
-  if (!pub.heading || !pub.slug || !pub.publishedAt) {
-    throw new Error(`Invalid publication data for preview: ${pub.id}`);
-  }
-
-  return {
-    __typename: "dataportal_Digg_GoodExample_Preview",
-    heading: pub.heading,
-    slug: pub.slug,
-    publishedAt: pub.publishedAt,
-    image:
-      pub.image?.__typename === "dataportal_Digg_Image"
-        ? (pub.image as GoodExampleBlockItemFragment["image"])
-        : null,
-    keywords: pub.keywords,
-    reuse: pub.reuse,
-  };
 };
