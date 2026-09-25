@@ -3,21 +3,35 @@ import type {
   PublicationQueryOptions,
 } from "@/app/[locale]/(content)/(publications)/types";
 import { gqlFetch, logGqlError } from "@/graphql/fetcher";
-import { NewsItemDataFragment as NewsItemDataDoc } from "@/graphql/fragments";
+import {
+  NewsBlockItemFragment as NewsBlockItemDoc,
+  NewsItemDataFragment as NewsItemDataDoc,
+} from "@/graphql/fragments";
 import { getFragmentData, graphql } from "@/graphql/gql";
 import {
   Dataportal_ContainerState,
-  type GoodExampleDataFragment,
+  type GoodExampleBlockItemFragment,
   type ImageFragment,
   type NewsBlockItemFragment,
   type NewsItemDataFragment,
   type SeoDataFragment,
 } from "@/graphql/gql/graphql";
 
+const STRAPI_TAG = "strapi";
+const NEWS_TAG = "news";
+
 export const NewsItemDocument = graphql(`
   query NewsItem($filter: dataportal_QueryContainerArgs) {
     dataportal_Digg_News_Items(filter: $filter) {
       ...NewsItemData
+    }
+  }
+`);
+
+export const NewsItemPreviewsDocument = graphql(`
+  query NewsItemPreviews($filter: dataportal_QueryContainerArgs) {
+    dataportal_Digg_News_Item_Previews(filter: $filter) {
+      ...NewsBlockItem
     }
   }
 `);
@@ -30,7 +44,7 @@ export interface NewsItemResponse extends NewsItemDataFragment {
 export interface NewsItemListResponse {
   type: "PublicationList";
   heading: string;
-  listItems: NewsItemDataFragment[] | GoodExampleDataFragment[];
+  listItems: NewsBlockItemFragment[] | GoodExampleBlockItemFragment[];
   seo?: SeoDataFragment;
   basePath?: string;
   preamble?: string;
@@ -44,15 +58,21 @@ export const getNewsList = async (
   const { seo, basePath, heading, preamble, heroImage } = opts || {};
 
   try {
-    const data = await gqlFetch(NewsItemDocument, {
-      filter: {
-        locale,
-        state: Dataportal_ContainerState.Live,
-        limit: 1000,
+    const data = await gqlFetch(
+      NewsItemPreviewsDocument,
+      {
+        filter: {
+          locale,
+          state: Dataportal_ContainerState.Live,
+          limit: 1000,
+        },
       },
-    });
+      { revalidate: 120, tags: [STRAPI_TAG, NEWS_TAG] },
+    );
 
-    const publications = data?.dataportal_Digg_News_Items;
+    const publications = data?.dataportal_Digg_News_Item_Previews?.map((p) =>
+      getFragmentData(NewsBlockItemDoc, p),
+    );
 
     if (!publications) {
       console.warn(`No news found`);
@@ -88,15 +108,22 @@ export const getNewsItem = async (
   const { state, secret } = opts;
 
   try {
-    const mainPublicationResult = await gqlFetch(NewsItemDocument, {
-      filter: {
-        slug,
-        limit: 1,
-        locale,
-        ...(secret ? { previewSecret: secret } : {}),
-        ...(state ? { state } : {}),
+    const mainPublicationResult = await gqlFetch(
+      NewsItemDocument,
+      {
+        filter: {
+          slug,
+          limit: 1,
+          locale,
+          ...(secret ? { previewSecret: secret } : {}),
+          ...(state ? { state } : {}),
+        },
       },
-    });
+      // A preview request must always see the editor's unpublished draft.
+      secret
+        ? { cache: "no-store" }
+        : { revalidate: 120, tags: [STRAPI_TAG, NEWS_TAG] },
+    );
 
     const publication = getFragmentData(
       NewsItemDataDoc,
@@ -108,19 +135,20 @@ export const getNewsItem = async (
       return null;
     }
 
-    const relatedPublicationResult = await gqlFetch(NewsItemDocument, {
-      filter: { limit: 4, locale },
-    });
+    const relatedPublicationResult = await gqlFetch(
+      NewsItemPreviewsDocument,
+      { filter: { limit: 4, locale } },
+      { revalidate: 120, tags: [STRAPI_TAG, NEWS_TAG] },
+    );
 
     const relatedPreviews: NewsBlockItemFragment[] =
-      relatedPublicationResult.dataportal_Digg_News_Items
-        ?.map((pub) => getFragmentData(NewsItemDataDoc, pub))
+      relatedPublicationResult.dataportal_Digg_News_Item_Previews
+        ?.map((pub) => getFragmentData(NewsBlockItemDoc, pub))
         .filter(
-          (pub): pub is NewsItemDataFragment =>
+          (pub): pub is NewsBlockItemFragment =>
             pub !== null && pub.id !== publication.id,
         )
-        .slice(0, 3)
-        .map(toNewsPreview) || [];
+        .slice(0, 3) || [];
 
     return {
       type: "Publication",
@@ -131,24 +159,4 @@ export const getNewsItem = async (
     logGqlError(error);
     return null;
   }
-};
-
-export const toNewsPreview = (
-  pub: NewsItemDataFragment,
-): NewsBlockItemFragment => {
-  if (!pub.heading || !pub.slug || !pub.publishedAt) {
-    throw new Error(`Invalid publication data for preview: ${pub.id}`);
-  }
-
-  return {
-    __typename: "dataportal_Digg_NewsItem_Preview",
-    heading: pub.heading,
-    slug: pub.slug,
-    publishedAt: pub.publishedAt,
-    image:
-      pub.image?.__typename === "dataportal_Digg_Image"
-        ? (pub.image as NewsBlockItemFragment["image"])
-        : null,
-    keywords: pub.keywords,
-  };
 };
