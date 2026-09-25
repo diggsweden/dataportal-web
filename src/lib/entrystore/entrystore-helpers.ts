@@ -113,10 +113,12 @@ export const getUriNames = async (
     const entries = await esu.loadEntriesByResourceURIs(uniqueUris, null, true);
     for (const entry of entries as any[]) {
       if (entry) {
-        const metadata = entry.getMetadata();
+        // getAllMetadata includes cached external metadata (reference entries)
+        const metadata = entry.getAllMetadata();
         const uri = entry.getResourceURI();
         const name =
           getLocalizedValue(metadata, "dcterms:title", uri) ||
+          getLocalizedValue(metadata, "dc:title", uri) ||
           getLocalizedValue(metadata, "foaf:name", uri) ||
           getLocalizedValue(metadata, "skos:prefLabel", uri) ||
           getLocalizedValue(metadata, "rdfs:label", uri) ||
