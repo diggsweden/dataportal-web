@@ -53,7 +53,7 @@ const loadScript = (url: string): Promise<void> =>
  */
 export const blockScriptUrls = (env: EnvSettings): string[] => [
   env.ENTRYSCAPE_RDFORMS_SPEC_URL,
-  "https://sandbox.admin.dataportal.se/tmp/blocks.js",
+  env.ENTRYSCAPE_DATAPORTAL_BLOCKS_URL,
   env.ENTRYSCAPE_OPENDATA_URL,
   env.ENTRYSCAPE_MQA_URL,
   env.ENTRYSCAPE_BLOCKS_URL,
