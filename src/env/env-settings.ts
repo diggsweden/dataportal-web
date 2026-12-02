@@ -21,6 +21,8 @@ export abstract class EnvSettings {
 
   abstract ENTRYSCAPE_RDFORMS_SPEC_URL: string;
 
+  abstract ENTRYSCAPE_DATAPORTAL_BLOCKS_URL: string;
+
   abstract API_DETECTION_PATH: string;
 
   abstract CANONICAL_URL: string;

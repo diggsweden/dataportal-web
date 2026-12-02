@@ -31,6 +31,9 @@ export class Settings_Sandbox extends EnvSettings {
   ENTRYSCAPE_RDFORMS_SPEC_URL =
     "https://static.entryscape.com/rdforms/specs/1/specs.js";
 
+  ENTRYSCAPE_DATAPORTAL_BLOCKS_URL =
+    "https://sandbox.admin.dataportal.se/dataportal-blocks/blocks.js";
+
   ENTRYSCAPE_SITEMAP_JSON_URL =
     "https://sandbox.admin.dataportal.se/sitemap.json";
 
