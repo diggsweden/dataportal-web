@@ -23,7 +23,7 @@ export async function getEntryscapeEnv(): Promise<{
 /**
  * Splits an EntryStore `cid_eid` slug into its context id and entry id. The
  * entry id is always the last segment; anything before it is the context id
- * (matches `resolveEntryStoreRoute`, so context ids containing `_` survive).
+ * (matches `parseEntryStoreRoute`, so context ids containing `_` survive).
  */
 export function splitEntryId(id: string | string[] | undefined): {
   cid: string;

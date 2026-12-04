@@ -1,10 +1,6 @@
-import { notFound, redirect } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
 
-import { isAppLocale } from "@/i18n/routing";
-import { ROUTE_CONFIG } from "@/lib/entrystore/entrystore-core";
-import { resolveEntryStoreRoute } from "@/lib/entrystore/resolve-entry-store-route";
-import { getEntryscapeEnv } from "@/lib/entrystore/route-helpers";
+import { renderEntryStoreResourcePage } from "@/app/[locale]/(entryscape)/_server/render-resource-page";
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -16,21 +12,13 @@ export default async function ExternalConcept({
   searchParams,
 }: PageProps) {
   const { locale } = await params;
-  if (!isAppLocale(locale)) notFound();
-  setRequestLocale(locale);
-
   const { resource } = await searchParams;
   if (!resource) notFound();
 
-  const { isSandbox } = await getEntryscapeEnv();
-
-  const result = await resolveEntryStoreRoute(
-    ROUTE_CONFIG.concept,
+  return renderEntryStoreResourcePage({
     locale,
-    isSandbox,
-    resource,
-  );
-
-  if (result.type === "redirect") redirect(result.url);
-  notFound();
+    pageType: "concept",
+    resourceUri: resource,
+    body: null,
+  });
 }

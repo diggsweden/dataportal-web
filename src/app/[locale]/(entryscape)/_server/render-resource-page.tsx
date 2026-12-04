@@ -1,14 +1,16 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { isAppLocale } from "@/i18n/routing";
+import { EntryStoreRouteResolver } from "@/lib/entrystore/entry-store-route-resolver";
 import {
   type PageType,
   type ResolverPageType,
   ROUTE_CONFIG,
+  type RouteConfig,
 } from "@/lib/entrystore/entrystore-core";
 import { EntrystoreProvider } from "@/lib/entrystore/provider";
-import { resolveEntryStoreRoute } from "@/lib/entrystore/resolve-entry-store-route";
+import { parseEntryStoreRoute } from "@/lib/entrystore/resolve-entry-store-route";
 import { getEntryscapeEnv } from "@/lib/entrystore/route-helpers";
 
 interface RenderEntryStoreResourcePageArgs {
@@ -27,9 +29,9 @@ interface RenderEntryStoreResourcePageArgs {
 
 /**
  * Shared server flow for EntryStore "resource" pages (concepts, terminology,
- * specifications). Guards the locale, resolves the route, honours
- * redirect/notFound outcomes, and renders the given body inside an
- * `EntrystoreProvider` for both the `resourceUri` and `entry` (cid/eid) cases.
+ * specifications, data structures). The server only parses the route; store
+ * lookups (redirect to the canonical URL, URI → entry) run in the browser via
+ * `EntryStoreRouteResolver`, since stage servers can't reach the store.
  */
 export async function renderEntryStoreResourcePage({
   locale,
@@ -45,29 +47,53 @@ export async function renderEntryStoreResourcePage({
   setRequestLocale(locale);
 
   const { env, isSandbox } = await getEntryscapeEnv();
-  const result = await resolveEntryStoreRoute(
-    { ...ROUTE_CONFIG[pageType], param, secondParam },
-    locale,
-    isSandbox,
+  const baseUrl = isSandbox ? env.SANDBOX_BASE_URL : env.PRODUCTION_BASE_URL;
+  const config: RouteConfig = ROUTE_CONFIG[pageType];
+  const route = parseEntryStoreRoute(
+    { ...config, param, secondParam },
+    baseUrl,
     resourceUri,
   );
+  const viewPageType = providerPageType ?? pageType;
 
-  if (result.type === "redirect")
-    redirect(pathSuffix ? `${result.url}${pathSuffix}` : result.url);
-  if (result.type === "notFound") notFound();
+  if (route.type === "notFound") notFound();
 
-  const idProps =
-    result.type === "resourceUri"
-      ? { rUri: result.resourceUri }
-      : { cid: result.cid, eid: result.eid };
+  if (route.type === "resourceUri") {
+    return (
+      <EntrystoreProvider
+        env={env}
+        pageType={viewPageType}
+        rUri={route.resourceUri}
+      >
+        {body}
+      </EntrystoreProvider>
+    );
+  }
+
+  // No canonical URL to redirect to: render the entry straight away.
+  if (route.type === "entry" && !config.redirectPath) {
+    return (
+      <EntrystoreProvider
+        env={env}
+        pageType={viewPageType}
+        cid={route.cid}
+        eid={route.eid}
+      >
+        {body}
+      </EntrystoreProvider>
+    );
+  }
 
   return (
-    <EntrystoreProvider
+    <EntryStoreRouteResolver
       env={env}
-      pageType={providerPageType ?? pageType}
-      {...idProps}
+      route={route}
+      config={config}
+      baseUrl={baseUrl}
+      pageType={viewPageType}
+      pathSuffix={pathSuffix}
     >
       {body}
-    </EntrystoreProvider>
+    </EntryStoreRouteResolver>
   );
 }
