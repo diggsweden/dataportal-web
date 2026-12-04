@@ -74,7 +74,22 @@ export async function resolveEntryStoreRoute(
           };
         }
         return { type: "entry", cid, eid };
-      } catch {
+      } catch (error) {
+        // A network/proxy failure ends up here too, not only a missing entry,
+        // so log enough to tell them apart (superagent sets status/code).
+        const { status, code, message } = (error ?? {}) as {
+          status?: number;
+          code?: string;
+          message?: string;
+        };
+        console.error("EntryStore getEntry failed, returning notFound:", {
+          store: env.ENTRYSCAPE_ADMIN_PATH,
+          cid,
+          eid,
+          status,
+          code,
+          message,
+        });
         return { type: "notFound" };
       }
     }
