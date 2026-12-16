@@ -55,6 +55,10 @@
   "illustration-1": "Illustration av kommunikation mellan dator och mobil",
   "illustration-2": "Illustration av ett hus",
   "illustration-3": "Illustration av dator som tar emot data",
+  "info-banner": {
+    "logo-label": "Digitaliseringsmyndigheten – the Swedish Agency for Digitalisation",
+    "text": "From 1 January 2027, the Swedish Post and Telecom Authority (PTS) and the Agency for Digital Government (Digg) are one joint agency: the Swedish Agency for Digitalisation (Digitaliseringsmyndigheten). Information and services, including this website, are being updated continuously. All information on this website is still correct."
+  },
   "interoperable-specifications": "interoperable specifications",
   "lang-linktext": "Svenska",
   "load-more": "Load more",
