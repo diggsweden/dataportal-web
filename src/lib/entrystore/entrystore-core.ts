@@ -4,6 +4,10 @@ import type { Entry, EntryStore } from "@entryscape/entrystore-js";
 import type { EnvSettings } from "@/env/env-settings";
 import type { OrganisationData } from "@/types/organisation";
 
+/** dcterms:subject concepts under this prefix mark a dataset as national base data (grunddata). */
+export const GRUNDDATA_SUBJECT_PREFIX =
+  "https://dataportal.se/concepts/grunddata/";
+
 // Core EntryStore Types
 export enum ESType {
   unknown = "unknown",
