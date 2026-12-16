@@ -1,0 +1,42 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useContext } from "react";
+import { Container } from "@/components/layout/container";
+import { BreadcrumbSetter } from "@/components/navigation/breadcrumbs/breadcrumb-setter";
+import { EntrystoreContext } from "@/lib/entrystore/provider";
+import { buildBreadcrumb } from "@/utilities/breadcrumb-helpers";
+
+export function ApplicationProfilePage() {
+  const entry = useContext(EntrystoreContext);
+  const t = useTranslations();
+  const params = useParams<{ spec: string; param?: string }>();
+  const specificationsPath = t("routes.specifications.path");
+  const specHref = params.param
+    ? `/${specificationsPath}/${params.spec}/${params.param}`
+    : `/${specificationsPath}/${params.spec}`;
+
+  return (
+    <div className="bg-white">
+      <Container>
+        <BreadcrumbSetter
+          {...buildBreadcrumb(
+            t("pages.specification_page.application_profile"),
+            [
+              {
+                name: t("routes.specifications.title"),
+                link: `/${specificationsPath}?q=&f=`,
+              },
+              {
+                name: entry.title,
+                link: specHref,
+              },
+            ],
+          )}
+        />
+        <div data-entryscape="apView" />
+      </Container>
+    </div>
+  );
+}

@@ -2,9 +2,9 @@
 
 module.exports = {
   content: [
-    "./pages/**/*.{js,ts,jsx,tsx}",
-    "./components/**/*.{js,ts,jsx,tsx}",
-    "./features/**/*.{js,ts,jsx,tsx}",
+    "./src/app/**/*.{js,ts,jsx,tsx}",
+    "./src/components/**/*.{js,ts,jsx,tsx}",
+    "./src/lib/entryscape-blocks/**/*.{js,ts,jsx,tsx}",
   ],
   darkMode: "media",
   theme: {
@@ -21,6 +21,7 @@ module.exports = {
       lg: "60rem", // 960px
       xl: "71.25rem", // 1140px
       fit: "fit-content",
+      none: "none",
     },
     colors: {
       primary: "#CD7A6E",
