@@ -7,7 +7,7 @@
 
 // Data structures (concepts, classes, properties, vocabularies) and application
 // profiles only exist in sandbox. A `sandbox` host switches the app's entrystore.
-export const SANDBOX_URL: string = Cypress.env("sandboxUrl");
+export const SANDBOX_URL: string = Cypress.expose("sandboxUrl");
 
 /** Ignore the 3rd party "ESJS is not defined" error from entryStore. */
 export function ignoreEsjsError() {
