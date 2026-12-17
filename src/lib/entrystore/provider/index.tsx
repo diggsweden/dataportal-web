@@ -448,8 +448,6 @@ export const EntrystoreProvider: FC<EntrystoreProviderProps> = ({
         }
       }
 
-      let rawFacets: ESFacetField[] = [];
-
       // Fetch dataset counts
       try {
         const datasetCounts = entrystoreService
@@ -461,12 +459,11 @@ export const EntrystoreProvider: FC<EntrystoreProviderProps> = ({
           .uriFacet("dcterms:accessRights")
           .uriFacet("rdf:type")
           .uriFacet("http://data.europa.eu/r5r/hvdCategory")
-          .uriFacet("dcterms:conformsTo")
           .list();
 
         await datasetCounts.getEntries();
 
-        rawFacets = datasetCounts.getFacets();
+        const rawFacets: ESFacetField[] = datasetCounts.getFacets();
 
         data.showcases = await entrystoreService.getShowcases(entry);
 
@@ -526,7 +523,8 @@ export const EntrystoreProvider: FC<EntrystoreProviderProps> = ({
         console.error("Error fetching organisation data:", error);
       }
 
-      // Fetch specification counts
+      // Fetch specification counts. Only the totals are needed, so both
+      // queries fetch a single hit.
       try {
         const specifications = entrystoreService
           .getEntryStore()
@@ -534,27 +532,29 @@ export const EntrystoreProvider: FC<EntrystoreProviderProps> = ({
           .rdfType(["dcterms:Standard", "prof:Profile"])
           .uriProperty("dcterms:publisher", uri)
           .publicRead(true)
+          .limit(1)
           .list();
 
-        const specificationsList = await specifications.getEntries();
+        // Datasets conforming to any specification, whoever published it.
+        // Counted as hits rather than summed facet values, so a dataset
+        // conforming to several specifications is counted once.
+        const conformingDatasets = entrystoreService
+          .getEntryStore()
+          .newSolrQuery()
+          .rdfType(["dcat:Dataset", "esterms:IndependentDataService"])
+          .uriProperty("dcterms:publisher", uri)
+          .uriProperty("dcterms:conformsTo", "*")
+          .publicRead(true)
+          .limit(1)
+          .list();
 
-        if (specificationsList?.length > 0) {
-          const specificationUris = specificationsList.map((s) =>
-            s.getResourceURI(),
-          );
-          const specificationData = rawFacets
-            ?.find((f) => f.predicate === "http://purl.org/dc/terms/conformsTo")
-            ?.values?.filter((v: ESFacetFieldValue) =>
-              specificationUris.includes(v.name),
-            )
-            ?.reduce((acc: number, v: ESFacetFieldValue) => acc + v.count, 0);
+        await Promise.all([
+          specifications.getEntries(),
+          conformingDatasets.getEntries(),
+        ]);
 
-          data.specifications.total = specifications.getSize();
-
-          if (specificationData && specificationData > 0) {
-            data.datasets.dataInfo[5].total = specificationData;
-          }
-        }
+        data.specifications.total = specifications.getSize();
+        data.datasets.dataInfo[5].total = conformingDatasets.getSize();
       } catch (error) {
         console.error("Error fetching specifications:", error);
       }
