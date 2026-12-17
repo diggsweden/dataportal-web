@@ -203,7 +203,8 @@ export function checkSpecSectionCounts() {
 
 /**
  * The spec a class/property says it is introduced in lists it back as
- * introduced.
+ * introduced. The spec only lists the first 20 per section, so an entry
+ * missing from a truncated list is accepted.
  */
 export function checkIntroducedRoundTrip(mainBlock: string) {
   returnToPage();
@@ -218,8 +219,21 @@ export function checkIntroducedRoundTrip(mainBlock: string) {
     );
     block("specMain")
       .find("details:has(h3:contains('introducerade'))")
-      .find(`a[href='${ownPath}']`)
-      .should("exist");
+      .should(($sections) => {
+        const listed = $sections.find(`a[href='${ownPath}']`).length > 0;
+        const truncated = $sections.toArray().some((section) => {
+          const heading = section.querySelector("h3")?.textContent ?? "";
+          const count = parseInt(heading.match(/\d+/)?.[0] ?? "", 10);
+          const shown = section.querySelectorAll(
+            "a[href^='/class/'], a[href^='/property/']",
+          ).length;
+          return count > shown;
+        });
+        expect(
+          listed || truncated,
+          `${ownPath} listed, or its section truncated`,
+        ).to.equal(true);
+      });
   });
 }
 
