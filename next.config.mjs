@@ -75,12 +75,14 @@ const coreNextConfig = {
 
   images: {
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: process.env.IMAGE_DOMAIN || "localhost",
-      },
+      // No `protocol`: in the cluster the gateway hands the optimizer an
+      // `http://` URL to the internal Strapi service, locally it is `https`.
+      { hostname: process.env.IMAGE_DOMAIN || "localhost" },
       { protocol: "https", hostname: "bcdn.screen9.com" },
     ],
+    // The Strapi service resolves to a private cluster IP, which Next 16
+    // refuses by default. `remotePatterns` still limits sources to that host.
+    dangerouslyAllowLocalIP: true,
     deviceSizes: [640, 1080, 1200, 1920],
     imageSizes: [128, 384],
     dangerouslyAllowSVG: true,
