@@ -55,6 +55,10 @@
   "illustration-1": "Illustration av kommunikation mellan dator och mobil",
   "illustration-2": "Illustration av ett hus",
   "illustration-3": "Illustration av dator som tar emot data",
+  "info-banner": {
+    "logo-label": "Digitaliseringsmyndigheten",
+    "text": "Från den 1 januari 2027 är Post- och telestyrelsen (PTS) och Myndigheten för digital förvaltning (Digg) en gemensam myndighet: Digitaliseringsmyndigheten. Information och tjänster, inklusive denna webbplats, uppdateras löpande. All information på den här webbplatsen är fortfarande korrekt."
+  },
   "interoperable-specifications": "interoperabla specifikationer",
   "lang-linktext": "English",
   "load-more": "Ladda fler",

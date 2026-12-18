@@ -6,6 +6,7 @@ import { type FC, type ReactNode, useEffect } from "react";
 import { CookieBanner } from "@/components/cookie-banner";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { InfoBanner } from "@/components/layout/info-banner";
 import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Sidebar } from "@/components/navigation/sidebar";
 import {
@@ -116,6 +117,7 @@ export const AppRouterChrome: FC<AppRouterChromeProps> = ({
             openSideBar ? "2xl:w-[calc(100vw-18.75rem)]" : "w-full",
           )}
         >
+          <InfoBanner />
           <main
             id="main"
             className="flex flex-1 flex-col pb-lg [&>#Hero]:order-first"
