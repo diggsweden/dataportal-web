@@ -1,4 +1,8 @@
-import { ESRdfType, ESType } from "@/lib/entrystore/entrystore-core";
+import {
+  ESRdfType,
+  ESType,
+  GRUNDDATA_SUBJECT_PREFIX,
+} from "@/lib/entrystore/entrystore-core";
 import {
   classPathResolver,
   conceptsPathResolver,
@@ -357,7 +361,7 @@ export function createSearchProviderSettings(lang: string) {
             indexOrder: 3,
             group: "specType",
             showInSearchResult: true,
-            customFilter: "https://dataportal.se/concepts/grunddata/*",
+            customFilter: `${GRUNDDATA_SUBJECT_PREFIX}*`,
           },
           {
             resource: "http://www.w3.org/ns/dcat#theme",

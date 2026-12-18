@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useContext } from "react";
+import { GRUNDDATA_SUBJECT_PREFIX } from "@/lib/entrystore/entrystore-core";
 import { EntrystoreContext } from "@/lib/entrystore/provider";
 
 // Icons inlined as markup so they can live inside the Handlebars template.
@@ -42,21 +43,36 @@ function ccVariant(licenseUri: string): string | undefined {
 
 /**
  * The dataset "indicators" row. One Entryscape `template` block gates each
- * indicator and resolves its vocabulary label; the licence is spliced in from
- * TS since its "is this Creative Commons?" check can't be expressed in the
- * template.
+ * indicator and resolves its vocabulary label; the licence and national
+ * dataset markers are spliced in from TS since their URI-prefix checks can't be
+ * expressed in the template.
  */
 export function Indicators() {
   const t = useTranslations();
   const { entry } = useContext(EntrystoreContext);
 
+  const metadata = entry?.getAllMetadata?.();
   const licenseUri =
-    entry
-      ?.getAllMetadata?.()
-      ?.findFirstValue(null, "http://purl.org/dc/terms/license") ?? "";
+    metadata?.findFirstValue(null, "http://purl.org/dc/terms/license") ?? "";
   const license = ccVariant(licenseUri);
   const licenseBlock = license
     ? `<span class="flex items-center gap-xs" title="{{nls 'opendata.indicators.ccLicense'}}">${ICON.creativeCommons}<span>${license}</span></span>`
+    : "";
+
+  // dcterms:subject also carries INSPIRE topic categories, so only grunddata
+  // concepts count as national datasets (matches the search filter).
+  const isNational =
+    metadata
+      ?.find(
+        entry?.getResourceURI() ?? null,
+        "http://purl.org/dc/terms/subject",
+      )
+      .some((stmt) => stmt.getValue().startsWith(GRUNDDATA_SUBJECT_PREFIX)) ??
+    false;
+  const nationalBlock = isNational
+    ? `<span class="flex items-center gap-xs">${ICON.national}<span>${t(
+        "common.national-dataset",
+      )}</span></span>`
     : "";
 
   const template =
@@ -84,9 +100,7 @@ export function Indicators() {
     '{{#eachprop "http://data.europa.eu/r5r/applicableLegislation"}}<span class="flex items-center gap-xs">' +
     ICON.valuable +
     "<span>{{label}}</span></span>{{/eachprop}}" +
-    '{{#ifprop "dcterms:subject"}}<span class="flex items-center gap-xs">' +
-    ICON.national +
-    `<span>${t("common.national-dataset")}</span></span>{{/ifprop}}` +
+    nationalBlock +
     '{{#ifprop "schema:offers"}}<span class="flex items-center gap-xs">' +
     ICON.fee +
     `<span>${t("common.fee")}</span></span>{{/ifprop}}`;
