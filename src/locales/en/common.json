@@ -55,6 +55,11 @@
   "illustration-1": "Illustration av kommunikation mellan dator och mobil",
   "illustration-2": "Illustration av ett hus",
   "illustration-3": "Illustration av dator som tar emot data",
+  "info-banner": {
+    "link-label": "Digitaliseringsmyndigheten.se, opens in a new tab.",
+    "text": "As of 1 January 2027, the Swedish Post and Telecom Authority (PTS) and the Agency for Digital Government (Digg) will become one government agency: the Swedish Digitalisation Authority. The content on this webpage is still correct but has not yet been updated to reflect the Swedish Digitalisation Authority. Thank you for your patience.",
+    "title": "Welcome to the Swedish Digitalisation Authority"
+  },
   "interoperable-specifications": "interoperable specifications",
   "lang-linktext": "Svenska",
   "load-more": "Load more",

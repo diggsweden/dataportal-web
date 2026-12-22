@@ -6,6 +6,7 @@ import { type FC, type ReactNode, useEffect } from "react";
 import { CookieBanner } from "@/components/cookie-banner";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { InfoBanner } from "@/components/layout/info-banner";
 import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { Sidebar } from "@/components/navigation/sidebar";
 import {
@@ -85,6 +86,7 @@ export const AppRouterChrome: FC<AppRouterChromeProps> = ({
         )}
       >
         <SkipToContent text={t("common.skiptocontent")} />
+        <InfoBanner />
         <Header
           mainMenu={(navigationData?.mainMenu as MenuLinkFragment[]) || []}
           serviceMenu={
